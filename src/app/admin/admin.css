@@ -1,6 +1,6 @@
 .kenchana-admin {
   & {
-    --bg: #f7f2f5;
+    --bg: #fcf1f7;
     --surface: #fff;
     --ink: #2b1522;
     --muted: #7d6573;
@@ -10,7 +10,9 @@
     --pink: #e60073;
     --pink-d: #d00068;
     --plum: #6d2452;
-    --head: rgba(247, 242, 245, 0.85);
+    --head: rgb(255 248 252 / 90%);
+    --panel-glow: #f6daeb;
+    --panel-shadow: rgb(113 35 81 / 8%);
   }
   :root[data-theme="dark"] & {
     --bg: #150c12;
@@ -21,6 +23,9 @@
     --soft: #2e1c29;
     --chart: #5a2a47;
     --head: rgba(21, 12, 18, 0.85);
+    --panel-glow: #362033;
+    --panel-shadow: rgb(0 0 0 / 22%);
+    --pink-d: #ffacd1;
   }
   * {
     box-sizing: border-box;
@@ -29,7 +34,7 @@
   }
   & {
     font-family: var(--font-inter), system-ui, sans-serif;
-    background: var(--bg);
+    background: radial-gradient(ellipse at 92% 0%, var(--panel-glow), transparent 54%), var(--bg);
     color: var(--ink);
     line-height: 1.5;
   }
@@ -680,6 +685,214 @@
   display: grid;
   gap: 4px;
   min-width: 0;
+}
+
+.kenchana-admin .page-head {
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: linear-gradient(120deg, var(--surface), var(--soft));
+  box-shadow: 0 7px 21px var(--panel-shadow);
+}
+
+.kenchana-admin .card {
+  box-shadow: 0 5px 18px var(--panel-shadow);
+}
+
+.kenchana-admin .nav-btn[aria-current="page"],
+.kenchana-admin .btn-p {
+  background: linear-gradient(115deg, #81365f, #a42c68);
+}
+
+.kenchana-admin .btn-p:hover {
+  background: #8f285d;
+}
+
+.kenchana-admin :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--pink-d);
+  outline-offset: 3px;
+}
+
+.kenchana-admin .kpi-link {
+  display: block;
+  min-width: 0;
+}
+
+.kenchana-admin .kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--pink-d);
+  margin-bottom: 14px;
+}
+
+.kenchana-admin .kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--soft);
+}
+
+.kenchana-admin .kpi-link .val {
+  margin-top: 4px;
+}
+
+.kenchana-admin .customer-toolbar,
+.kenchana-admin .customer-head,
+.kenchana-admin .customer-spending,
+.kenchana-admin .customer-reward-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kenchana-admin .customer-toolbar {
+  margin-bottom: 14px;
+}
+
+.kenchana-admin .customer-search {
+  position: relative;
+  flex: 1 1 235px;
+}
+
+.kenchana-admin .customer-search svg {
+  position: absolute;
+  left: 13px;
+  top: 12px;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.kenchana-admin .customer-search input {
+  width: 100%;
+  padding-left: 37px;
+}
+
+.kenchana-admin .customer-filter {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kenchana-admin .customer-filter[aria-pressed="true"] {
+  color: var(--pink-d);
+  background: var(--soft);
+}
+
+.kenchana-admin .customer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+
+.kenchana-admin .customer-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.kenchana-admin .customer-head > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kenchana-admin .customer-spending {
+  justify-content: space-between;
+  border-block: 1px solid var(--line);
+  padding-block: 9px;
+  font-size: 13px;
+}
+
+.kenchana-admin .customer-reward,
+.kenchana-admin .reward-details,
+.kenchana-admin .ord-reward {
+  border-radius: 14px;
+  background: var(--soft);
+  padding: 11px;
+}
+
+.kenchana-admin .customer-reward {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.kenchana-admin .customer-reward code {
+  user-select: all;
+}
+
+.kenchana-admin .reward-details summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pink-d);
+}
+
+.kenchana-admin .reward-details summary svg {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: text-bottom;
+}
+
+.kenchana-admin .reward-form {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.kenchana-admin .reward-form label {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.kenchana-admin .reward-form .field {
+  width: 100%;
+  min-width: 0;
+}
+
+.kenchana-admin .ord-reward {
+  margin-top: 10px;
+}
+
+.kenchana-admin .rating-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kenchana-admin .rating-score svg {
+  width: 16px;
+  height: 16px;
+  fill: #ffc65e;
+  stroke: #8d540e;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .kenchana-admin .kpi-link {
+    transition: translate 180ms ease, box-shadow 180ms ease;
+  }
+  .kenchana-admin .kpi-link:hover {
+    translate: 0 -3px;
+    box-shadow: 0 10px 23px var(--panel-shadow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kenchana-admin :is(.sidebar, .nav-btn, .icon-btn) {
+    transition: none;
+  }
 }
 
 .kenchana-admin .catalog-image-field input {

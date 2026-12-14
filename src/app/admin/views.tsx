@@ -1,9 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { CATEGORY_FILTERS, FANDOM_FILTERS } from "../data/kenchana";
-import { customerKey, money, MONTHS, orderCustomerName, ORDER_STATUSES, PRODUCT_IMAGE_PATH, type Order, type ShopEvent, type ShopPresale, type ShopProduct } from "../lib/shop";
+import { customerKey, money, MONTHS, orderCustomerName, ORDER_STATUSES, PRODUCT_IMAGE_PATH, type CustomerReward, type Order, type ShopEvent, type ShopPresale, type ShopProduct } from "../lib/shop";
 import type { readSiteRatings } from "../lib/shop-db";
+import Icon from "../components/icons";
 import { save } from "./actions";
+import CustomerPanel, { type CustomerSummary } from "./customer-panel";
 import { ConfirmButton, DeleteButton } from "./panel";
 
 export function Dashboard({ products, orders, today, whatsapp }: { products: ShopProduct[]; orders: Order[]; today: number; whatsapp: string }) {
@@ -41,13 +43,16 @@ export function Dashboard({ products, orders, today, whatsapp }: { products: Sho
         </p>
       )}
       <div className="kpis">
-        {[
-          ["Ventas confirmadas", money(sales), `${paid.length} pedidos pagados`],
-          ["Pedidos", orders.length, `${orders.length - paid.length} por cobrar`],
-          ["Ticket promedio", money(paid.length ? Math.round(sales / paid.length) : 0), "Por pedido pagado"],
-          ["Stock bajo", low.length, "Menos de 10 unidades"],
-        ].map(([label, value, hint]) => (
-          <article className="card kpi" key={label}><p className="lbl">{label}</p><p className="val">{value}</p><p className="hint">{hint}</p></article>
+        {([
+          ["Ventas confirmadas", money(sales), `${paid.length} pedidos pagados`, "chart", "pedidos"],
+          ["Pedidos", orders.length, `${pending} por cobrar`, "orders", "pedidos"],
+          ["Ticket promedio", money(paid.length ? Math.round(sales / paid.length) : 0), "Por pedido pagado", "users", "clientes"],
+          ["Stock bajo", low.length, "Menos de 10 unidades", "package", "productos"],
+        ] as const).map(([label, value, hint, icon, section]) => (
+          <Link className="card kpi kpi-link" key={label} href={`/admin?section=${section}`}>
+            <div className="kpi-head"><span className="kpi-icon"><Icon name={icon} /></span><Icon name="arrow" /></div>
+            <p className="lbl">{label}</p><p className="val">{value}</p><p className="hint">{hint}</p>
+          </Link>
         ))}
       </div>
       <div className="grid2">
@@ -172,7 +177,8 @@ export function Orders({ orders }: { orders: Order[] }) {
               <p className="muted ord-date">
                 <time dateTime={order.createdAt}>{dateTime.format(new Date(order.createdAt))}</time>
               </p>
-              <ul>{order.lines.map((line) => <li key={line.productId}>{line.quantity} × {line.name}</li>)}</ul>
+              <ul>{order.lines.map((line) => <li key={`${line.productId}-${line.gift ? "gift" : "paid"}`}>{line.quantity} × {line.name}{line.gift && " · Regalo"}</li>)}</ul>
+              {order.reward && <p className="ord-reward">{order.reward.label}{order.reward.discount > 0 && ` · −${money(order.reward.discount)}`}</p>}
               <div className="row"><span className="muted">Total</span><b>{money(order.total)}</b></div>
               {next && (
                 <form action={save.bind(null, "pedidos", "advance")}>
@@ -280,35 +286,30 @@ export function Events({ events }: { events: ShopEvent[] }) {
   );
 }
 
-export function Customers({ orders }: { orders: Order[] }) {
-  const customers = new Map<string, { name: string; orderId: string; count: number; spending: number }>();
+export function Customers({ orders, rewards, products }: { orders: Order[]; rewards: CustomerReward[]; products: ShopProduct[] }) {
+  const activeRewards = new Map(rewards.filter((reward) => !reward.redeemedAt).map((reward) => [reward.customerKey, reward]));
+  const usedRewards = new Map<string, number>();
+  for (const reward of rewards) {
+    if (reward.redeemedAt) usedRewards.set(reward.customerKey, (usedRewards.get(reward.customerKey) ?? 0) + 1);
+  }
+  const customers = new Map<string, CustomerSummary>();
   for (const order of orders) {
     if (!order.customer) continue;
     const key = customerKey(order.customer);
-    const customer = customers.get(key) ?? { name: order.customer, orderId: order.id, count: 0, spending: 0 };
+    const customer = customers.get(key) ?? {
+      name: order.customer, orderId: order.id, count: 0, paid: 0, spending: 0,
+      reward: activeRewards.get(key), rewardsUsed: usedRewards.get(key) ?? 0,
+    };
     customer.count += 1;
-    if (order.paidAt) customer.spending += order.total;
+    if (order.paidAt) {
+      customer.paid += 1;
+      customer.spending += order.total;
+    }
     customers.set(key, customer);
   }
-  return (
-    <article className="card">
-      <h3>Clientes con pedidos</h3>
-      {customers.size === 0 && <p className="sub">Los clientes aparecerán aquí cuando hagan su primer pedido.</p>}
-      {[...customers.values()].sort((a, b) => b.count - a.count || b.spending - a.spending).map((customer) => (
-        <div className="item" key={customer.orderId}>
-          <div className="avatar" aria-hidden="true">{customer.name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase()).join("")}</div>
-          <div className="grow"><b>{customer.name}</b><small>{customer.count} {customer.count === 1 ? "pedido" : "pedidos"}</small></div>
-          <div><b>{money(customer.spending)}</b><small>Pagado</small></div>
-          <form action={save.bind(null, "clientes", "delete-customer")}>
-            <input type="hidden" name="id" value={customer.orderId} />
-            <ConfirmButton className="link danger" question={`¿Eliminar a ${customer.name}? Sus pedidos se conservarán sin su nombre.`}>
-              Eliminar
-            </ConfirmButton>
-          </form>
-        </div>
-      ))}
-    </article>
-  );
+  const ranked = [...customers.values()].sort((a, b) => b.paid - a.paid || b.spending - a.spending || b.count - a.count);
+  const gifts = products.filter((product) => product.stock > 0).map(({ id, name, stock }) => ({ id, name, stock }));
+  return <CustomerPanel customers={ranked} products={gifts} />;
 }
 
 export function WhatsApp({ number }: { number: string }) {
@@ -326,6 +327,7 @@ export function WhatsApp({ number }: { number: string }) {
 export function Ratings({ stats }: { stats: Awaited<ReturnType<typeof readSiteRatings>> }) {
   const format = new Intl.NumberFormat("es-BO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return (
+    <>
     <article className="card ratings-report">
       <h3>Calificación de la página</h3>
       {stats.total === 0 ? (
@@ -348,5 +350,22 @@ export function Ratings({ stats }: { stats: Awaited<ReturnType<typeof readSiteRa
         </>
       )}
     </article>
+    {stats.recent.length > 0 && (
+      <article className="card recent">
+        <h3>Últimas valoraciones con nombre</h3>
+        <div className="scroll">
+          <table><thead><tr><th>Nombre y apellido</th><th>Estrellas</th><th>Fecha</th></tr></thead>
+            <tbody>{stats.recent.map(({ id, name, stars, createdAt }) => (
+              <tr key={id}>
+                <td><b>{name}</b></td>
+                <td><span className="rating-score"><Icon name="star" /> {stars} de 5</span></td>
+                <td><time dateTime={createdAt}>{dateTime.format(new Date(createdAt))}</time></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </article>
+    )}
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import type { Presale, Product } from "../types/landing";
 
 export const PRODUCT_IMAGE_PATH = "/product-images/";
+export const REWARD_MIN_PAID_ORDERS = 2;
 
 export interface ShopProduct extends Product {
   id: number;
@@ -31,7 +32,18 @@ export interface OrderLine {
   name: string;
   quantity: number;
   amount: number;
+  gift?: true;
 }
+
+export type CustomerReward = {
+  code: string;
+  customerKey: string;
+  orderId?: string;
+  redeemedAt?: string;
+} & (
+  { kind: "discount"; percent: number } |
+  { kind: "gift"; productId: number; productName: string }
+);
 
 export interface Order {
   id: string;
@@ -43,6 +55,11 @@ export interface Order {
   status: (typeof ORDER_STATUSES)[number];
   lines: OrderLine[];
   total: number;
+  reward?: { label: string; discount: number };
+}
+
+export function rewardLabel(reward: CustomerReward) {
+  return reward.kind === "discount" ? `${reward.percent}% de descuento` : `Regalo · ${reward.productName}`;
 }
 
 export function normalizeCustomerName(name: string) {

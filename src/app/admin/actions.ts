@@ -1,13 +1,13 @@
 "use server";
 
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import sharp from "sharp";
 import { CATEGORY_FILTERS, FANDOM_FILTERS } from "../data/kenchana";
 import { closeAdminSession, isAdmin, openAdminSession } from "../lib/admin-auth";
 import { updateShop } from "../lib/shop-db";
-import { customerKey, money, MONTHS, ORDER_STATUSES } from "../lib/shop";
+import { customerKey, money, MONTHS, ORDER_STATUSES, REWARD_MIN_PAID_ORDERS, type CustomerReward } from "../lib/shop";
 
 function field(form: FormData, name: string) {
   const value = form.get(name);
@@ -34,6 +34,9 @@ const errorMessages = {
   cupos: "El total de cupos debe cubrir las reservas ya registradas.",
   stock: "El pedido supera el stock actual o contiene productos eliminados.",
   whatsapp: "Ingresa de 8 a 15 dígitos con el código de país.",
+  recompensa: "El cliente ya tiene una recompensa disponible o vinculada a un pedido pendiente.",
+  compras: `Se requieren ${REWARD_MIN_PAID_ORDERS} compras pagadas para asignar una recompensa.`,
+  regalo: "Selecciona un producto de regalo con stock disponible.",
 };
 
 async function prepareCatalogImage(file: File) {
@@ -107,12 +110,18 @@ export async function save(section: string, operation: string, form: FormData) {
         if (!next) return "datos";
         if (next === "Pagado") {
           const inventory = new Map(shop.products.map((product) => [product.id, product]));
+          const quantities = new Map<number, number>();
           for (const line of order.lines) {
-            const product = inventory.get(line.productId);
-            if (!product || product.stock < line.quantity) return "stock";
+            quantities.set(line.productId, (quantities.get(line.productId) ?? 0) + line.quantity);
           }
-          for (const line of order.lines) inventory.get(line.productId)!.stock -= line.quantity;
+          for (const [productId, quantity] of quantities) {
+            const product = inventory.get(productId);
+            if (!product || product.stock < quantity) return "stock";
+          }
+          for (const [productId, quantity] of quantities) inventory.get(productId)!.stock -= quantity;
           order.paidAt = new Date().toISOString();
+          const reward = shop.rewards.find((entry) => entry.orderId === order.id);
+          if (reward) reward.redeemedAt = order.paidAt;
         }
         order.status = next;
         break;
@@ -122,6 +131,8 @@ export async function save(section: string, operation: string, form: FormData) {
         if (!order || order.status !== field(form, "status")) return "datos";
         shop.orders = shop.orders.filter((entry) => entry !== order);
         shop.deletedOrderIds.push(order.id);
+        const reward = shop.rewards.find((entry) => entry.orderId === order.id && !entry.redeemedAt);
+        if (reward) delete reward.orderId;
         break;
       }
       case "delete-customer": {
@@ -129,6 +140,7 @@ export async function save(section: string, operation: string, form: FormData) {
         if (!selected?.customer) return "datos";
 
         const key = customerKey(selected.customer);
+        shop.rewards = shop.rewards.filter((reward) => reward.customerKey !== key);
         for (const order of shop.orders) {
           if (order.customer && customerKey(order.customer) === key) {
             order.customer = null;
@@ -136,6 +148,37 @@ export async function save(section: string, operation: string, form: FormData) {
             delete order.customerLastName;
           }
         }
+        break;
+      }
+      case "grant-reward": {
+        const selected = shop.orders.find((order) => order.id === field(form, "id"));
+        if (!selected?.customer) return "datos";
+        const key = customerKey(selected.customer);
+        const paid = shop.orders.filter((order) => order.paidAt && order.customer && customerKey(order.customer) === key).length;
+        if (paid < REWARD_MIN_PAID_ORDERS) return "compras";
+        if (shop.rewards.some((entry) => entry.customerKey === key && !entry.redeemedAt)) return "recompensa";
+
+        const kind = field(form, "kind");
+        const code = randomBytes(8).toString("hex").toUpperCase();
+        let reward: CustomerReward;
+        if (kind === "discount") {
+          const percent = Number(field(form, "percent"));
+          if (!Number.isInteger(percent) || percent < 1 || percent > 100) return "datos";
+          reward = { kind, percent, code, customerKey: key };
+        } else if (kind === "gift") {
+          const product = shop.products.find((entry) => entry.id === Number(field(form, "productId")));
+          if (!product || product.stock === 0) return "regalo";
+          reward = { kind, productId: product.id, productName: product.name, code, customerKey: key };
+        } else {
+          return "datos";
+        }
+        shop.rewards.unshift(reward);
+        break;
+      }
+      case "revoke-reward": {
+        const reward = shop.rewards.find((entry) => entry.code === field(form, "code"));
+        if (!reward || reward.orderId || reward.redeemedAt) return "datos";
+        shop.rewards = shop.rewards.filter((entry) => entry !== reward);
         break;
       }
       case "slot": {
@@ -206,6 +249,8 @@ export async function save(section: string, operation: string, form: FormData) {
   if (!error && operation === "whatsapp") query.set("message", "Número de WhatsApp guardado.");
   if (!error && operation === "delete-order") query.set("message", "Pedido eliminado.");
   if (!error && operation === "delete-customer") query.set("message", "Cliente eliminado. Sus pedidos se conservaron sin su nombre.");
+  if (!error && operation === "grant-reward") query.set("message", "Recompensa guardada. Copia el código desde la ficha del cliente.");
+  if (!error && operation === "revoke-reward") query.set("message", "Recompensa retirada.");
   if (!error && operation === "presale") query.set("message", id ? "Preventa actualizada." : "Preventa agregada.");
   if (!error && operation === "delete-presale") query.set("message", "Preventa eliminada.");
   redirect(`/admin?${query}`);

@@ -6,12 +6,14 @@ import Icon from "./icons";
 
 export default function SiteRating() {
   const [stars, setStars] = useState(0);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const request = useRef("");
   const [state, submit, pending] = useActionState(
     async (_previous: Awaited<ReturnType<typeof submitSiteRating>> | null, form: FormData) => {
       request.current ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
       try {
-        return await submitSiteRating(request.current, form.get("stars"));
+        return await submitSiteRating(request.current, form.get("stars"), form.get("firstName"), form.get("lastName"));
       } catch {
         return { error: "No pudimos guardar tu calificación. Inténtalo de nuevo." };
       }
@@ -26,6 +28,10 @@ export default function SiteRating() {
         <p role="status">{state?.saved && "¡Gracias por calificar nuestra página!"}</p>
         {!state?.saved && (
           <form action={submit}>
+            <div className="rating-names">
+              <label className="small">Nombre<input name="firstName" autoComplete="given-name" maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} required /></label>
+              <label className="small">Apellido<input name="lastName" autoComplete="family-name" maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} required /></label>
+            </div>
             <fieldset disabled={pending}>
               <legend className="muted">Selecciona de 1 a 5 estrellas</legend>
               <div className="site-rating-stars">

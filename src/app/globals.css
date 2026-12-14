@@ -104,6 +104,21 @@ button {
   display: grid;
   gap: 4px;
 }
+.checkout-reward {
+  font-size: 12px;
+}
+.checkout-reward summary {
+  cursor: pointer;
+  color: var(--ink);
+}
+.checkout-reward label {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.reward-applied {
+  color: var(--pink-d);
+}
 .checkout input {
   width: 100%;
   border: 1px solid var(--line);
@@ -1035,6 +1050,26 @@ svg {
   display: grid;
   justify-items: center;
   gap: 14px;
+}
+.rating-names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 440px);
+}
+.rating-names label {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+.rating-names input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 9px 12px;
 }
 .site-rating legend {
   margin-inline: auto;

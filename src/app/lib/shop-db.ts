@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createClient, type Client } from "@libsql/client/web";
 import { photos, presales, products } from "../data/kenchana";
-import { PRODUCT_IMAGE_PATH, type Order, type ShopEvent, type ShopPresale, type ShopProduct } from "./shop";
+import { PRODUCT_IMAGE_PATH, type CustomerReward, type Order, type ShopEvent, type ShopPresale, type ShopProduct } from "./shop";
 
 interface ShopData {
   products: ShopProduct[];
@@ -12,6 +12,7 @@ interface ShopData {
   events: ShopEvent[];
   orders: Order[];
   deletedOrderIds: string[];
+  rewards: CustomerReward[];
   whatsapp: string;
 }
 
@@ -32,6 +33,7 @@ const initialData: ShopData = {
   ],
   orders: [],
   deletedOrderIds: [],
+  rewards: [],
   whatsapp: "",
 };
 
@@ -56,6 +58,14 @@ const schema = [
   `CREATE TABLE IF NOT EXISTS product_images (
       id TEXT PRIMARY KEY,
       data BLOB NOT NULL
+    )`,
+  `CREATE TABLE IF NOT EXISTS named_site_ratings (
+      voter_key TEXT NOT NULL PRIMARY KEY,
+      id TEXT NOT NULL UNIQUE,
+      first_name TEXT NOT NULL,
+      last_name TEXT NOT NULL,
+      stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+      created_at TEXT NOT NULL
     )`,
 ];
 const seed = { sql: "INSERT OR IGNORE INTO shop VALUES (1, ?)", args: [JSON.stringify(initialData)] };
@@ -102,6 +112,7 @@ async function readRows(sql: string, args: (string | number)[] = []) {
 function parseShop(value: unknown): ShopData {
   const data = JSON.parse(String(value)) as ShopData;
   data.deletedOrderIds ??= [];
+  data.rewards ??= [];
   for (const product of data.products) {
     const initial = initialData.products[product.id - 1];
     if (initial && legacyImages.has(product.image)) product.image = initial.image;
@@ -146,23 +157,35 @@ export async function readProductImage(id: string) {
   return row?.data instanceof Uint8Array ? row.data : undefined;
 }
 
-export async function saveSiteRating(id: string, stars: number) {
-  const sql = "INSERT INTO site_ratings (id, stars, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING";
-  const args = [id, stars, new Date().toISOString()];
+export async function saveSiteRating(id: string, voterKey: string, firstName: string, lastName: string, stars: number) {
+  const sql = `INSERT INTO named_site_ratings (voter_key, id, first_name, last_name, stars, created_at)
+    VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`;
+  const args = [voterKey, id, firstName, lastName, stars, new Date().toISOString()];
   const cloud = remoteDatabase();
   if (cloud) await (await cloud).execute({ sql, args });
   else localDatabase().prepare(sql).run(...args);
+  const [row] = await readRows("SELECT id FROM named_site_ratings WHERE voter_key = ?", [voterKey]);
+  return row?.id === id;
 }
 
 export async function readSiteRatings() {
-  const totals = await readRows(
-    "SELECT stars, COUNT(*) AS count FROM site_ratings GROUP BY stars ORDER BY stars DESC",
-  );
+  const [totals, rows] = await Promise.all([
+    readRows(`SELECT stars, COUNT(*) AS count
+      FROM (SELECT stars FROM site_ratings UNION ALL SELECT stars FROM named_site_ratings)
+      GROUP BY stars ORDER BY stars DESC`),
+    readRows("SELECT id, first_name, last_name, stars, created_at FROM named_site_ratings ORDER BY created_at DESC, id DESC LIMIT 50"),
+  ]);
   const counts = new Map(totals.map((row) => [Number(row.stars), Number(row.count)]));
   const distribution = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: counts.get(stars) ?? 0 }));
   const total = distribution.reduce((sum, group) => sum + group.count, 0);
   const points = distribution.reduce((sum, group) => sum + group.stars * group.count, 0);
-  return { total, average: total ? points / total : 0, distribution };
+  const recent = rows.map((row) => ({
+    id: String(row.id),
+    name: `${row.first_name} ${row.last_name}`,
+    stars: Number(row.stars),
+    createdAt: String(row.created_at),
+  }));
+  return { total, average: total ? points / total : 0, distribution, recent };
 }
 
 export async function updateShop<Result>(update: ShopChange<Result>): Promise<Result> {

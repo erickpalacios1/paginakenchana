@@ -10,6 +10,7 @@ import { useStore } from "./store-provider";
 function Checkout({ cart, onSent }: { cart: ShopProduct[]; onSent: () => void }) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [rewardCode, setRewardCode] = useState("");
   const request = useRef("");
   const [state, submit, pending] = useActionState(
     async (_previous: Awaited<ReturnType<typeof prepareOrder>> | null, form: FormData) => {
@@ -20,6 +21,7 @@ function Checkout({ cart, onSent }: { cart: ShopProduct[]; onSent: () => void })
           String(form.get("lastName") ?? ""),
           cart.map((product) => product.id),
           request.current,
+          String(form.get("rewardCode") ?? ""),
         );
       } catch {
         return { error: "No pudimos guardar el pedido. Intenta nuevamente." };
@@ -32,6 +34,7 @@ function Checkout({ cart, onSent }: { cart: ShopProduct[]; onSent: () => void })
     return (
       <div className="checkout">
         <p className="small"><b>Pedido guardado · {money(state.total)}</b></p>
+        {state.reward && <p className="small reward-applied">{state.reward}</p>}
         <a
           className="btn btn-wa"
           href={state.url}
@@ -60,6 +63,13 @@ function Checkout({ cart, onSent }: { cart: ShopProduct[]; onSent: () => void })
           <input name="lastName" autoComplete="family-name" maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} required />
         </label>
       </div>
+      <details className="checkout-reward">
+        <summary>¿Tienes un código de recompensa?</summary>
+        <label className="small">
+          Código de recompensa
+          <input name="rewardCode" autoComplete="off" maxLength={32} value={rewardCode} onChange={(event) => setRewardCode(event.target.value)} />
+        </label>
+      </details>
       <button type="submit" className="btn btn-wa" disabled={pending}>
         <Icon name="whatsapp" /> {pending ? "Guardando pedido…" : "Preparar pedido por WhatsApp"}
       </button>

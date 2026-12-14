@@ -16,7 +16,7 @@ const sections = {
   pedidos: ["Pedidos", "orders", "Confirma el pago después de recibirlo. El stock se descuenta al marcar el pedido como pagado."],
   preventas: ["Preventas", "sparkles", "Publica preventas y actualiza sus cupos a medida que confirmas reservas por WhatsApp."],
   eventos: ["Eventos", "calendar", "Los eventos publicados aparecen en la agenda de la tienda."],
-  clientes: ["Clientes", "users", "Consulta los clientes que hicieron pedidos y sus compras confirmadas."],
+  clientes: ["Clientes", "users", "Consulta las compras confirmadas y asigna recompensas a tus clientes recurrentes."],
   valoraciones: ["Valoraciones", "star", "Consulta cómo califican los visitantes la página."],
   whatsapp: ["WhatsApp", "whatsapp", "Configura el número que recibirá los pedidos y las consultas de preventa."],
 } satisfies Record<string, [string, IconName, string]>;
@@ -64,7 +64,7 @@ export default async function AdminPage({
     pedidos: <Orders orders={shop.orders} />,
     preventas: <Presales presales={shop.presales} edit={Number(params.edit)} />,
     eventos: <Events events={shop.events} />,
-    clientes: <Customers orders={shop.orders} />,
+    clientes: <Customers orders={shop.orders} rewards={shop.rewards} products={shop.products} />,
     valoraciones: section === "valoraciones" ? <Ratings stats={await readSiteRatings()} /> : null,
     whatsapp: <WhatsApp number={shop.whatsapp} />,
   };
