@@ -31,6 +31,7 @@ export default function Presales({ presales, whatsapp, today }: { presales: Shop
                 alt=""
                 width={600}
                 height={375}
+                sizes="(min-width: 1280px) 380px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                 unoptimized={presale.image.startsWith(PRODUCT_IMAGE_PATH)}
               />
               <div className="pre-body">

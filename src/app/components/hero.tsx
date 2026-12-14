@@ -37,6 +37,7 @@ export default function Hero() {
             alt="Llavero con porta-photocard y colgantes sobre fondo rosa"
             width={960}
             height={1321}
+            sizes="(min-width: 1280px) 450px, (min-width: 720px) 38vw, 62vw"
             priority
           />
         </div>
@@ -46,6 +47,7 @@ export default function Hero() {
             alt="Accesorio rosa de ILLIT con cuentas y dijes"
             width={960}
             height={1011}
+            sizes="(min-width: 1280px) 285px, (min-width: 720px) 24vw, 40vw"
           />
         </div>
         <div className="drop">

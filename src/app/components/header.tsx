@@ -36,7 +36,7 @@ export default function Header() {
           <span>Kenchana</span>
         </Link>
 
-        <nav className="nav">
+        <nav className="nav" aria-label="Navegación principal">
           {navLinks.map((link) => (
             <a key={link.href} href={link.href}>
               {link.label}
@@ -81,23 +81,22 @@ export default function Header() {
             className="icon-btn menu-btn"
             type="button"
             onClick={toggleMobileNav}
-            aria-label="Abrir menú"
+            aria-label={mobileNavOpen ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={mobileNavOpen}
+            aria-controls="store-menu"
           >
             <Icon name={mobileNavOpen ? "close" : "menu"} />
           </button>
         </div>
       </div>
 
-      {mobileNavOpen && (
-        <nav className="mobile-nav">
-          {navLinks.map((link) => (
-            <a key={link.href} href={link.href} onClick={closeMobileNav}>
-              {link.label}
-            </a>
-          ))}
-        </nav>
-      )}
+      <nav className="mobile-nav" id="store-menu" aria-label="Navegación principal" hidden={!mobileNavOpen}>
+        {navLinks.map((link) => (
+          <a key={link.href} href={link.href} onClick={closeMobileNav}>
+            {link.label}
+          </a>
+        ))}
+      </nav>
     </header>
   );
 }

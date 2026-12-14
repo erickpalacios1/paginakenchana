@@ -104,6 +104,7 @@ export default function Catalog({ products }: { products: ShopProduct[] }) {
                   alt={product.name}
                   width={400}
                   height={500}
+                  sizes="(min-width: 1280px) 295px, (min-width: 1024px) 25vw, (min-width: 660px) 33vw, 50vw"
                 />
                 <span className={`stock ${badgeClass}`}>{badgeText}</span>
                 <button
@@ -115,16 +116,6 @@ export default function Catalog({ products }: { products: ShopProduct[] }) {
                 >
                   <Icon name="heart" />
                 </button>
-                <button
-                  className="add-btn"
-                  type="button"
-                  onClick={() => addToCart(product)}
-                >
-                  {product.stock === 0
-                    ? "Avísame cuando vuelva"
-                    : "Agregar al carrito"}
-                  <Icon name={product.stock === 0 ? "bell" : "plus"} />
-                </button>
               </div>
               <div className="info">
                 <div>
@@ -135,6 +126,10 @@ export default function Catalog({ products }: { products: ShopProduct[] }) {
                 </div>
                 <b>{product.price}</b>
               </div>
+              <button className="add-btn" type="button" onClick={() => addToCart(product)}>
+                {product.stock === 0 ? "Avísame cuando vuelva" : "Agregar al carrito"}
+                <Icon name={product.stock === 0 ? "bell" : "plus"} />
+              </button>
             </article>
           );
         })}

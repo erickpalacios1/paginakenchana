@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { CATEGORY_FILTERS, FANDOM_FILTERS } from "../data/kenchana";
 import { customerKey, money, orderCustomerName, ORDER_STATUSES, PRODUCT_IMAGE_PATH, type CustomerReward, type Order, type ShopEvent, type ShopPresale, type ShopProduct } from "../lib/shop";
 import { formatCalendarDate, parseCalendarDate } from "../lib/calendar";
@@ -9,6 +10,15 @@ import { save } from "./actions";
 import CustomerPanel, { type CustomerSummary } from "./customer-panel";
 import DateField from "./date-field";
 import { ConfirmButton, DeleteButton } from "./panel";
+
+function TableCell({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <td role="cell" className={className}>
+      <span className="cell-label" aria-hidden="true">{label}</span>
+      <div className="cell-value">{children}</div>
+    </td>
+  );
+}
 
 export function Dashboard({ products, orders, today, whatsapp }: { products: ShopProduct[]; orders: Order[]; today: number; whatsapp: string }) {
   const paid = orders.filter((order) => order.paidAt);
@@ -80,9 +90,14 @@ export function Dashboard({ products, orders, today, whatsapp }: { products: Sho
       <article className="card recent">
         <h3>Pedidos recientes</h3>
         {orders.length === 0 ? <p className="sub">Aún no hay pedidos.</p> : (
-          <div className="scroll"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Total</th><th>Estado</th></tr></thead>
-            <tbody>{orders.slice(0, 4).map((order) => (
-              <tr key={order.id}><td>{order.id}</td><td>{orderCustomerName(order)}</td><td>{money(order.total)}</td><td>{order.status}</td></tr>
+          <div className="scroll"><table className="stack-table" role="table"><thead><tr><th scope="col">Pedido</th><th scope="col">Cliente</th><th scope="col">Total</th><th scope="col">Estado</th></tr></thead>
+            <tbody role="rowgroup">{orders.slice(0, 4).map((order) => (
+              <tr key={order.id} role="row">
+                <TableCell label="Pedido">{order.id}</TableCell>
+                <TableCell label="Cliente">{orderCustomerName(order)}</TableCell>
+                <TableCell label="Total">{money(order.total)}</TableCell>
+                <TableCell label="Estado">{order.status}</TableCell>
+              </tr>
             ))}</tbody>
           </table></div>
         )}
@@ -128,26 +143,28 @@ export function Inventory({ products, query, edit }: { products: ShopProduct[]; 
         </form>
       </div>
       <div className="scroll">
-        <table>
-          <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
-          <tbody>{shown.map((product) => (
-            <tr key={product.id}>
-              <td><b>{product.name}</b></td><td className="muted">{product.category}</td><td><b>{product.price}</b></td>
-              <td><form className="stepper" action={save.bind(null, "productos", "stock")}>
+        <table className="stack-table" role="table">
+          <thead><tr><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Precio</th><th scope="col">Stock</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+          <tbody role="rowgroup">{shown.map((product) => (
+            <tr key={product.id} role="row">
+              <TableCell label="Producto"><b>{product.name}</b></TableCell>
+              <TableCell label="Categoría" className="muted">{product.category}</TableCell>
+              <TableCell label="Precio"><b>{product.price}</b></TableCell>
+              <TableCell label="Stock"><form className="stepper" action={save.bind(null, "productos", "stock")}>
                 <input type="hidden" name="id" value={product.id} />
                 <button name="delta" value="-1" aria-label={`Reducir stock de ${product.name}`} disabled={product.stock === 0}>−</button>
                 {product.stock}
                 <button name="delta" value="1" aria-label={`Aumentar stock de ${product.name}`}>+</button>
-              </form></td>
-              <td><span className={`status ${product.stock === 0 ? "s-draft" : product.stock < 10 ? "s-warn" : "s-ok"}`}>
+              </form></TableCell>
+              <TableCell label="Estado"><span className={`status ${product.stock === 0 ? "s-draft" : product.stock < 10 ? "s-warn" : "s-ok"}`}>
                 {product.stock === 0 ? "Agotado" : product.stock < 10 ? "Stock bajo" : "Activo"}
-              </span></td>
-              <td><div className="inline">
+              </span></TableCell>
+              <TableCell label="Acciones"><div className="inline">
                 <Link className="link" href={`/admin?section=productos&edit=${product.id}`}>Editar</Link>
                 <form action={save.bind(null, "productos", "delete-product")}>
                   <input type="hidden" name="id" value={product.id} /><DeleteButton item={product.name} />
                 </form>
-              </div></td>
+              </div></TableCell>
             </tr>
           ))}</tbody>
         </table>
@@ -385,12 +402,12 @@ export function Ratings({ stats }: { stats: Awaited<ReturnType<typeof readSiteRa
       <article className="card recent">
         <h3>Últimas valoraciones con nombre</h3>
         <div className="scroll">
-          <table><thead><tr><th>Nombre y apellido</th><th>Estrellas</th><th>Fecha</th></tr></thead>
-            <tbody>{stats.recent.map(({ id, name, stars, createdAt }) => (
-              <tr key={id}>
-                <td><b>{name}</b></td>
-                <td><span className="rating-score"><Icon name="star" /> {stars} de 5</span></td>
-                <td><time dateTime={createdAt}>{dateTime.format(new Date(createdAt))}</time></td>
+          <table className="stack-table" role="table"><thead><tr><th scope="col">Nombre y apellido</th><th scope="col">Estrellas</th><th scope="col">Fecha</th></tr></thead>
+            <tbody role="rowgroup">{stats.recent.map(({ id, name, stars, createdAt }) => (
+              <tr key={id} role="row">
+                <TableCell label="Nombre"><b>{name}</b></TableCell>
+                <TableCell label="Estrellas"><span className="rating-score"><Icon name="star" /> {stars} de 5</span></TableCell>
+                <TableCell label="Fecha"><time dateTime={createdAt}>{dateTime.format(new Date(createdAt))}</time></TableCell>
               </tr>
             ))}</tbody>
           </table>

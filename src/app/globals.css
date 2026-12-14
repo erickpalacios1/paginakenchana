@@ -67,10 +67,10 @@ button {
 .container {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 0 20px;
+  padding-inline: var(--store-gutter, 20px);
 }
 .section {
-  padding: 80px 0;
+  padding-block: var(--store-section-space, 80px);
 }
 .alt {
   background: var(--section);
@@ -258,10 +258,11 @@ svg {
   border-bottom: 1px solid var(--line);
 }
 .header-in {
-  height: 78px;
+  min-height: var(--store-header-height, 78px);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 .brand {
   display: flex;
@@ -274,6 +275,7 @@ svg {
 .brand img {
   width: 48px;
   height: 48px;
+  flex: none;
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid #fff;
@@ -281,7 +283,7 @@ svg {
 }
 .nav {
   display: none;
-  gap: 32px;
+  gap: clamp(16px, 2.5vw, 32px);
 }
 .nav a {
   font-size: 14px;
@@ -294,6 +296,7 @@ svg {
 .actions {
   display: flex;
   gap: 4px;
+  flex-shrink: 0;
 }
 .theme-sun {
   display: none;
@@ -322,9 +325,14 @@ svg {
   place-items: center;
 }
 .mobile-nav {
+  position: absolute;
+  inset: 100% 0 auto;
+  max-height: calc(100dvh - var(--store-header-height, 78px));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   background: var(--surface);
   border-top: 1px solid var(--line);
-  padding: 12px 20px;
+  padding: 12px var(--store-gutter, 20px);
 }
 .mobile-nav a {
   display: block;
@@ -336,7 +344,7 @@ svg {
 .mobile-nav a:hover {
   background: var(--soft);
 }
-@media (min-width: 768px) {
+@media (min-width: 960px) {
   .nav {
     display: flex;
   }
@@ -344,8 +352,6 @@ svg {
   .mobile-nav {
     display: none !important;
   }
-}
-@media (min-width: 640px) {
   .hide-sm {
     display: grid;
   }
@@ -354,9 +360,9 @@ svg {
 /* Hero */
 .hero {
   display: grid;
-  gap: 40px;
-  padding-top: 48px;
-  padding-bottom: 72px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 40px);
+  padding-block: clamp(32px, 5vw, 64px) clamp(36px, 7vw, 96px);
   align-items: center;
 }
 .tag {
@@ -386,7 +392,7 @@ svg {
   background: var(--pink);
 }
 .hero h1 {
-  font-size: clamp(52px, 9vw, 82px);
+  font-size: clamp(44px, 9vw, 78px);
   line-height: 0.98;
   letter-spacing: -0.055em;
   max-width: 560px;
@@ -406,7 +412,7 @@ svg {
 }
 .hero-art {
   position: relative;
-  min-height: 480px;
+  min-height: clamp(280px, 90vw, 540px);
 }
 .art-main {
   position: absolute;
@@ -490,14 +496,15 @@ svg {
   display: grid;
   place-items: center;
 }
-@media (min-width: 1024px) {
+@media (min-width: 720px) {
   .hero {
-    grid-template-columns: 0.88fr 1.12fr;
-    padding-top: 64px;
-    padding-bottom: 96px;
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  }
+  .hero h1 {
+    font-size: clamp(46px, 6.4vw, 82px);
   }
   .hero-art {
-    min-height: 580px;
+    min-height: clamp(340px, 46vw, 580px);
   }
 }
 
@@ -591,14 +598,18 @@ svg {
 /* Productos */
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 40px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
   margin-top: 40px;
+}
+@media (min-width: 660px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 @media (min-width: 1024px) {
   .grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 .card-img {
@@ -661,33 +672,28 @@ svg {
   fill: currentColor;
 }
 .add-btn {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 20px;
-  border-radius: 99px;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0 10px 10px;
+  padding: 7px 11px;
+  border-radius: 13px;
   background: var(--plum);
   color: #fff;
-  font-size: 13px;
+  font-size: clamp(11px, 2vw, 13px);
   font-weight: 600;
-  opacity: 0;
-  transform: translateY(12px);
-  transition: 0.25s;
+  text-align: left;
+  transition: background-color 0.2s;
 }
-.product:hover .add-btn,
-.add-btn:focus {
-  opacity: 1;
-  transform: none;
+.add-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
-@media (hover: none) {
-  .add-btn {
-    opacity: 1;
-    transform: none;
-  }
+.add-btn:hover {
+  background: #833160;
 }
 .info {
   display: flex;
@@ -704,10 +710,11 @@ svg {
   color: var(--muted);
 }
 .info h3 {
-  font-size: 16px;
+  font-size: clamp(14px, 2vw, 16px);
   font-weight: 600;
   letter-spacing: -0.02em;
   margin-top: 4px;
+  overflow-wrap: anywhere;
 }
 .info b {
   font-size: 14px;
@@ -725,7 +732,7 @@ svg {
 .dark-sec {
   background: var(--plum);
   color: #fff;
-  padding: 80px 0;
+  padding-block: var(--store-section-space, 80px);
 }
 .soft-w {
   color: rgba(255, 255, 255, 0.65);
@@ -736,9 +743,14 @@ svg {
   display: grid;
   gap: 16px;
 }
+@media (min-width: 640px) {
+  .pre-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (min-width: 1024px) {
   .pre-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .pre {
@@ -765,6 +777,7 @@ svg {
 }
 .pre h3 {
   font-size: 20px;
+  overflow-wrap: anywhere;
 }
 .tagp {
   background: var(--pink);
@@ -809,9 +822,9 @@ svg {
   display: grid;
   gap: 32px;
 }
-@media (min-width: 1024px) {
+@media (min-width: 820px) {
   .ev-grid {
-    grid-template-columns: 1fr 0.9fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
   }
 }
 .ev-main {
@@ -931,7 +944,7 @@ svg {
 }
 .cat {
   position: relative;
-  height: 400px;
+  height: clamp(215px, 41vw, 400px);
   border-radius: 30px;
   overflow: hidden;
   background: #ddd5e8;
@@ -956,7 +969,8 @@ svg {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  padding: 24px;
+  gap: 8px;
+  padding: clamp(14px, 2.4vw, 24px);
   color: #fff;
 }
 .cat-info small {
@@ -967,12 +981,13 @@ svg {
   opacity: 0.65;
 }
 .cat-info h3 {
-  font-size: 30px;
+  font-size: clamp(20px, 3vw, 30px);
   margin-top: 4px;
 }
 .cat-go {
   width: 44px;
   height: 44px;
+  flex: none;
   border-radius: 50%;
   background: #fff;
   color: var(--plum);
@@ -990,9 +1005,9 @@ svg {
   gap: 16px;
   margin-top: 40px;
 }
-@media (min-width: 1024px) {
+@media (min-width: 700px) {
   .com-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .com {
@@ -1149,6 +1164,7 @@ svg {
 }
 .foot-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
   font-size: 12px;
   font-weight: 600;
@@ -1157,6 +1173,7 @@ svg {
 @media (min-width: 768px) {
   .foot-in {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
   }
@@ -1178,16 +1195,20 @@ svg {
   z-index: 80;
   width: 100%;
   max-width: 448px;
+  max-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--surface);
   padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   box-shadow: -20px 0 60px rgba(0, 0, 0, 0.25);
 }
 .cart-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-shrink: 0;
 }
 .cart-head h2 {
   font-size: 30px;
@@ -1195,6 +1216,7 @@ svg {
 }
 .cart-items {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   margin-top: 28px;
   display: flex;
@@ -1227,7 +1249,7 @@ svg {
   border-radius: 12px;
   object-fit: cover;
 }
-.cart-item div {
+.cart-line-info {
   flex: 1;
   min-width: 0;
 }
@@ -1249,6 +1271,7 @@ svg {
 .cart-item .remove {
   width: 28px;
   height: 28px;
+  flex: none;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1291,5 +1314,6 @@ svg {
   padding-top: 20px;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   gap: 12px;
 }

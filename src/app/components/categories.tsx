@@ -28,6 +28,7 @@ export default function Categories() {
                 alt={collection.name}
                 width={600}
                 height={800}
+                sizes="(min-width: 1280px) 400px, (min-width: 768px) 33vw, 100vw"
               />
               <div className="cat-info">
                 <div>

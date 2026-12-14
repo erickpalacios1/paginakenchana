@@ -76,7 +76,7 @@
   .main {
     min-height: 100vh;
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1120px) {
     .main {
       padding-right: 260px;
     }
@@ -86,11 +86,12 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: 260px;
+    width: min(290px, 100%);
     z-index: 40;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
     background: var(--surface);
     border-left: 1px solid var(--line);
     padding: 20px;
@@ -100,9 +101,13 @@
   .sidebar.open {
     transform: none;
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1120px) {
     .sidebar {
+      width: 260px;
       transform: none;
+    }
+    .backdrop {
+      display: none;
     }
   }
   .backdrop {
@@ -183,7 +188,7 @@
   .close-side {
     display: grid;
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 1120px) {
     .close-side,
     .menu-toggle {
       display: none !important;
@@ -228,7 +233,7 @@
   .content {
     max-width: 1300px;
     margin: 0 auto;
-    padding: 28px 20px 60px;
+    padding: clamp(16px, 3vw, 28px) clamp(12px, 3vw, 20px) 60px;
   }
   .page-head {
     margin-bottom: 28px;
@@ -244,7 +249,8 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 22px;
-    padding: 22px;
+    min-width: 0;
+    padding: clamp(14px, 2.4vw, 22px);
   }
   .card h3 {
     font-size: 14px;
@@ -415,9 +421,11 @@
   .form .field {
     border-radius: 12px;
     width: 100%;
+    min-width: 0;
   }
   .scroll {
     overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
   table {
     width: 100%;
@@ -674,7 +682,7 @@
       background: #3b2614;
       color: #ffd2a1;
     }
-    @media (max-width: 1023px) {
+    @media (width < 1120px) {
       .sidebar:not(.open) {
         visibility: hidden;
       }
@@ -1002,6 +1010,110 @@
 .kenchana-admin .ratings-report meter {
   width: 100%;
   accent-color: var(--pink);
+}
+
+.kenchana-admin .cell-label {
+  display: none;
+}
+
+@media (width < 1120px) {
+  html:has(.kenchana-admin .sidebar.open) {
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 760px) {
+  .kenchana-admin .stack-table,
+  .kenchana-admin .stack-table tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .kenchana-admin .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .kenchana-admin .stack-table tbody tr {
+    display: block;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-top: 10px;
+  }
+
+  .kenchana-admin .stack-table td {
+    display: grid;
+    grid-template-columns: minmax(76px, 1fr) minmax(0, 1.7fr);
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    overflow-wrap: anywhere;
+  }
+
+  .kenchana-admin .stack-table td:first-child {
+    border-top: 0;
+  }
+
+  .kenchana-admin .stack-table tr:hover td {
+    background: transparent;
+  }
+
+  .kenchana-admin .stack-table .cell-label {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .kenchana-admin .stack-table .stepper button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .kenchana-admin .stack-table .cell-value .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .kenchana-admin .topbar {
+    height: 62px;
+    padding-inline: 12px;
+  }
+
+  .kenchana-admin .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kenchana-admin .kpi .val {
+    font-size: clamp(19px, 5vw, 25px);
+    overflow-wrap: anywhere;
+  }
+
+  .kenchana-admin .chart {
+    gap: 4px;
+    height: 110px;
+  }
+
+  .kenchana-admin .form {
+    padding: 12px;
+  }
+
+  .kenchana-admin :is(.field, .search) {
+    font-size: 16px;
+  }
+
+  .kenchana-admin :is(.btn, .icon-btn) {
+    min-height: 44px;
+  }
 }
 
 .kenchana-admin.admin-login {

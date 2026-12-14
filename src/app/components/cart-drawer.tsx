@@ -134,7 +134,7 @@ export default function CartDrawer() {
                   width={64}
                   height={64}
                 />
-                <div>
+                <div className="cart-line-info">
                   <b>{product.name}</b>
                   <small>{product.fandom} · {product.price} c/u</small>
                   <span className="qty">
