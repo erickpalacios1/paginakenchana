@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import sharp from "sharp";
 import { CATEGORY_FILTERS, FANDOM_FILTERS } from "../data/kenchana";
 import { closeAdminSession, isAdmin, openAdminSession } from "../lib/admin-auth";
+import { parseCalendarDate, todayInLaPaz } from "../lib/calendar";
 import { updateShop } from "../lib/shop-db";
 import { customerKey, money, MONTHS, ORDER_STATUSES, REWARD_MIN_PAID_ORDERS, type CustomerReward } from "../lib/shop";
 
@@ -30,6 +31,7 @@ export async function logout() {
 
 const errorMessages = {
   datos: "Revisa los datos ingresados.",
+  fecha: "Elige una fecha válida desde hoy o escríbela en formato DD/MM/AAAA.",
   imagen: "Selecciona una imagen JPG, PNG o WebP válida de hasta 4 MB.",
   cupos: "El total de cupos debe cubrir las reservas ya registradas.",
   stock: "El pedido supera el stock actual o contiene productos eliminados.",
@@ -190,16 +192,17 @@ export async function save(section: string, operation: string, form: FormData) {
       }
       case "presale": {
         const name = field(form, "name");
-        const deadline = field(form, "deadline");
         const slotsText = field(form, "slots");
-        if (!name || name.length > 100 || !deadline || deadline.length > 100 ||
-          !/^[1-9]\d{0,5}$/.test(slotsText)) return "datos";
+        if (!name || name.length > 100 || !/^[1-9]\d{0,5}$/.test(slotsText)) return "datos";
 
         const presale = shop.presales.find((entry) => entry.id === id);
         if (id && !presale) return "datos";
         const slots = Number(slotsText);
         if (presale && slots < presale.taken) return "cupos";
 
+        const input = field(form, "deadline");
+        const deadline = input ? parseCalendarDate(input) : presale?.deadline;
+        if (!deadline || (input && deadline < todayInLaPaz())) return "fecha";
         const values = { name, deadline, slots, image: images.resolve(presale?.image, image) };
         if (presale) Object.assign(presale, values);
         else shop.presales.push({ ...values, id: randomInt(2 ** 47), taken: 0 });
@@ -213,13 +216,18 @@ export async function save(section: string, operation: string, form: FormData) {
         break;
       }
       case "event": {
-        const day = field(form, "day");
-        const month = field(form, "month");
         const title = field(form, "title");
         const place = field(form, "place");
-        if (!/^\d{1,2}$/.test(day) || Number(day) < 1 || Number(day) > 31 || !MONTHS.includes(month) ||
-          !title || !place || title.length > 100 || place.length > 100) return "datos";
-        shop.events.push({ id: randomInt(2 ** 47), day: day.padStart(2, "0"), month, title, place, published: false });
+        if (!title || !place || title.length > 100 || place.length > 100) return "datos";
+        const event = shop.events.find((entry) => entry.id === id);
+        if (id && !event) return "datos";
+
+        const input = field(form, "date");
+        const date = parseCalendarDate(input);
+        const scheduled = date ? { date, day: date.slice(8), month: MONTHS[Number(date.slice(5, 7)) - 1] } : undefined;
+        if ((input && (!date || date < todayInLaPaz())) || (!event && !scheduled)) return "fecha";
+        if (event) Object.assign(event, { title, place, ...scheduled });
+        else if (scheduled) shop.events.push({ id: randomInt(2 ** 47), title, place, ...scheduled, published: false });
         break;
       }
       case "publish": {
@@ -245,7 +253,7 @@ export async function save(section: string, operation: string, form: FormData) {
   revalidatePath("/admin");
   const query = new URLSearchParams({ section });
   if (error) query.set("message", errorMessages[error]);
-  if (error && id && (operation === "product" || operation === "presale")) query.set("edit", String(id));
+  if (error && id && (operation === "product" || operation === "presale" || operation === "event")) query.set("edit", String(id));
   if (!error && operation === "whatsapp") query.set("message", "Número de WhatsApp guardado.");
   if (!error && operation === "delete-order") query.set("message", "Pedido eliminado.");
   if (!error && operation === "delete-customer") query.set("message", "Cliente eliminado. Sus pedidos se conservaron sin su nombre.");
@@ -253,5 +261,6 @@ export async function save(section: string, operation: string, form: FormData) {
   if (!error && operation === "revoke-reward") query.set("message", "Recompensa retirada.");
   if (!error && operation === "presale") query.set("message", id ? "Preventa actualizada." : "Preventa agregada.");
   if (!error && operation === "delete-presale") query.set("message", "Preventa eliminada.");
+  if (!error && operation === "event") query.set("message", id ? "Evento actualizado." : "Borrador guardado.");
   redirect(`/admin?${query}`);
 }

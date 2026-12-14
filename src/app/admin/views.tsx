@@ -1,11 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { CATEGORY_FILTERS, FANDOM_FILTERS } from "../data/kenchana";
-import { customerKey, money, MONTHS, orderCustomerName, ORDER_STATUSES, PRODUCT_IMAGE_PATH, type CustomerReward, type Order, type ShopEvent, type ShopPresale, type ShopProduct } from "../lib/shop";
+import { customerKey, money, orderCustomerName, ORDER_STATUSES, PRODUCT_IMAGE_PATH, type CustomerReward, type Order, type ShopEvent, type ShopPresale, type ShopProduct } from "../lib/shop";
+import { formatCalendarDate, parseCalendarDate } from "../lib/calendar";
 import type { readSiteRatings } from "../lib/shop-db";
 import Icon from "../components/icons";
 import { save } from "./actions";
 import CustomerPanel, { type CustomerSummary } from "./customer-panel";
+import DateField from "./date-field";
 import { ConfirmButton, DeleteButton } from "./panel";
 
 export function Dashboard({ products, orders, today, whatsapp }: { products: ShopProduct[]; orders: Order[]; today: number; whatsapp: string }) {
@@ -206,17 +208,25 @@ export function Orders({ orders }: { orders: Order[] }) {
   );
 }
 
-export function Presales({ presales, edit }: { presales: ShopPresale[]; edit: number }) {
+export function Presales({ presales, edit, today }: { presales: ShopPresale[]; edit: number; today: string }) {
   const editing = presales.find((presale) => presale.id === edit);
+  const editingDate = editing && parseCalendarDate(editing.deadline);
   return (
     <>
       <section id="formulario-preventa" className="card presale-editor" aria-labelledby="presale-form-title">
         <h3 id="presale-form-title">{editing ? `Editar ${editing.name}` : "Nueva preventa"}</h3>
-        <form className="form" key={editing?.id ?? "new"} action={save.bind(null, "preventas", "presale")}>
+        <form className="form date-form" key={editing?.id ?? "new"} action={save.bind(null, "preventas", "presale")}>
           {editing && <input type="hidden" name="id" value={editing.id} />}
           <label>Nombre<input className="field" name="name" defaultValue={editing?.name} maxLength={100} required /></label>
           <label>Cupos totales<input className="field" type="number" name="slots" min={Math.max(1, editing?.taken ?? 0)} max={999999} defaultValue={editing?.slots} required /></label>
-          <label>Fecha de cierre<input className="field" name="deadline" placeholder="Ej. Cierra el 20 de enero" defaultValue={editing?.deadline} maxLength={100} required /></label>
+          <DateField
+            label="Fecha de cierre"
+            name="deadline"
+            today={today}
+            currentDate={editingDate}
+            currentLabel={editingDate ? formatCalendarDate(editingDate) : editing?.deadline}
+            required={!editing}
+          />
           <ImageUploadField label={editing ? "Reemplazar imagen" : "Imagen de la preventa"} hintId="presale-image-hint" />
           <div className="form-actions">
             <button className="btn btn-p" type="submit">{editing ? "Guardar cambios" : "Agregar preventa"}</button>
@@ -227,11 +237,16 @@ export function Presales({ presales, edit }: { presales: ShopPresale[]; edit: nu
       {presales.length === 0 && <p className="muted">Aún no hay preventas.</p>}
       <div className="cards">{presales.map((presale) => {
         const percent = Math.round(100 * presale.taken / presale.slots);
+        const closesOn = parseCalendarDate(presale.deadline);
         return (
           <article className="card" key={presale.id}>
             <div className="presale-card-heading">
               <Image src={presale.image} alt="" width={56} height={56} unoptimized={presale.image.startsWith(PRODUCT_IMAGE_PATH)} />
-              <div><h3>{presale.name}</h3><p className="sub">{presale.deadline}</p></div>
+              <div>
+                <h3>{presale.name}</h3>
+                <p className="sub">{closesOn ? <time dateTime={closesOn}>{formatCalendarDate(closesOn)}</time> : presale.deadline}</p>
+                {closesOn && closesOn < today && <span className="status s-warn">Cerrada</span>}
+              </div>
             </div>
             <div className="between"><b>{presale.taken} / {presale.slots} cupos</b><span className="muted">{percent}% reservado</span></div>
             <div className="bar" aria-hidden="true"><i style={{ width: `${percent}%` }} /></div>
@@ -254,22 +269,38 @@ export function Presales({ presales, edit }: { presales: ShopPresale[]; edit: nu
   );
 }
 
-export function Events({ events }: { events: ShopEvent[] }) {
+export function Events({ events, edit, today }: { events: ShopEvent[]; edit: number; today: string }) {
+  const editing = events.find((event) => event.id === edit);
   return (
-    <article className="card">
-      <form className="form" action={save.bind(null, "eventos", "event")}>
-        <label>Día<input className="field" name="day" type="number" min="1" max="31" required /></label>
-        <label>Mes<select className="field" name="month">{MONTHS.map((month) => <option key={month}>{month}</option>)}</select></label>
-        <label>Evento<input className="field" name="title" maxLength={100} required /></label>
-        <label>Lugar<input className="field" name="place" maxLength={100} required /></label>
-        <button className="btn btn-p form-actions" type="submit">Crear borrador</button>
+    <article className="card" id="formulario-evento">
+      <h3>{editing ? `Editar ${editing.title}` : "Nuevo evento"}</h3>
+      <form className="form date-form" key={editing?.id ?? "new"} action={save.bind(null, "eventos", "event")}>
+        {editing && <input type="hidden" name="id" value={editing.id} />}
+        <label>Evento<input className="field" name="title" maxLength={100} defaultValue={editing?.title} required /></label>
+        <label>Lugar<input className="field" name="place" maxLength={100} defaultValue={editing?.place} required /></label>
+        <DateField
+          label="Fecha del evento"
+          name="date"
+          today={today}
+          currentDate={editing?.date}
+          currentLabel={editing?.date ? formatCalendarDate(editing.date) : editing ? `${editing.day} ${editing.month}` : undefined}
+          required={!editing}
+        />
+        <div className="form-actions">
+          <button className="btn btn-p" type="submit">{editing ? "Guardar cambios" : "Crear borrador"}</button>
+          {editing && <Link className="link" href="/admin?section=eventos">Cancelar</Link>}
+        </div>
       </form>
       <h3>Próximos eventos</h3>
       {events.length === 0 && <p className="sub">Aún no hay eventos.</p>}
       {events.map((event) => (
         <div className="item" key={event.id}>
           <div className="datebox"><span><strong>{event.day}</strong>{event.month}</span></div>
-          <div className="grow"><b>{event.title}</b><small>{event.place}</small></div>
+          <div className="grow">
+            <b>{event.title}</b>
+            <small>{event.place}{event.date && <> · <time dateTime={event.date}>{formatCalendarDate(event.date)}</time></>}</small>
+          </div>
+          <Link className="link" href={`/admin?section=eventos&edit=${event.id}#formulario-evento`}>Editar</Link>
           <form action={save.bind(null, "eventos", "publish")}>
             <input type="hidden" name="id" value={event.id} />
             <input type="hidden" name="published" value={String(!event.published)} />

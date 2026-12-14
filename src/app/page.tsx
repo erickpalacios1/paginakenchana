@@ -11,6 +11,7 @@ import Presales from "./components/presales";
 import SiteRating from "./components/site-rating";
 import { StoreProvider } from "./components/store-provider";
 import Strip from "./components/strip";
+import { todayInLaPaz } from "./lib/calendar";
 import { readShop } from "./lib/shop-db";
 import "./storefront.css";
 
@@ -18,6 +19,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const shop = await readShop();
+  const today = todayInLaPaz();
   return (
     <StoreProvider products={shop.products}>
       <div className="storefront">
@@ -27,8 +29,8 @@ export default async function Home() {
           <Hero />
           <Strip />
           <Catalog products={shop.products} />
-          <Presales presales={shop.presales} whatsapp={shop.whatsapp} />
-          <Events events={shop.events.filter((event) => event.published)} />
+          <Presales presales={shop.presales} whatsapp={shop.whatsapp} today={today} />
+          <Events events={shop.events} today={today} />
           <Categories />
           <Community />
           <About />

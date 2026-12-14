@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Icon, { type IconName } from "../components/icons";
 import { isAdmin } from "../lib/admin-auth";
+import { todayInLaPaz } from "../lib/calendar";
 import { readShop, readSiteRatings } from "../lib/shop-db";
 import { login, logout } from "./actions";
 import Panel from "./panel";
@@ -58,12 +59,13 @@ export default async function AdminPage({
     : "resumen";
   const [label, , subtitle] = sections[section];
   const { shop, today } = await readPanelData();
+  const calendarDay = todayInLaPaz(today);
   const views = {
     resumen: <Dashboard products={shop.products} orders={shop.orders} today={today} whatsapp={shop.whatsapp} />,
     productos: <Inventory products={shop.products} query={typeof params.q === "string" ? params.q : ""} edit={Number(params.edit)} />,
     pedidos: <Orders orders={shop.orders} />,
-    preventas: <Presales presales={shop.presales} edit={Number(params.edit)} />,
-    eventos: <Events events={shop.events} />,
+    preventas: <Presales presales={shop.presales} edit={Number(params.edit)} today={calendarDay} />,
+    eventos: <Events events={shop.events} edit={Number(params.edit)} today={calendarDay} />,
     clientes: <Customers orders={shop.orders} rewards={shop.rewards} products={shop.products} />,
     valoraciones: section === "valoraciones" ? <Ratings stats={await readSiteRatings()} /> : null,
     whatsapp: <WhatsApp number={shop.whatsapp} />,

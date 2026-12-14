@@ -406,7 +406,7 @@
   .form {
     display: grid;
     gap: 10px;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
     margin-bottom: 18px;
     padding: 16px;
     background: var(--soft);
@@ -915,6 +915,58 @@
 
 .kenchana-admin .presale-editor .form {
   margin: 12px 0 0;
+}
+
+.kenchana-admin #formulario-evento {
+  scroll-margin-top: 85px;
+}
+
+.kenchana-admin #formulario-evento .form {
+  margin-top: 12px;
+}
+
+.kenchana-admin .date-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kenchana-admin .date-form > label {
+  display: grid;
+  align-self: start;
+  gap: 4px;
+}
+
+.kenchana-admin .date-field-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.kenchana-admin .date-field > label {
+  font-weight: 600;
+}
+
+.kenchana-admin .date-field .date-mode {
+  min-height: 24px;
+  color: var(--pink-d);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.kenchana-admin .date-field .field {
+  display: block;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-inline: 12px;
+}
+
+.kenchana-admin .date-field .sub {
+  line-height: 1.35;
 }
 
 .kenchana-admin .presale-card-heading {

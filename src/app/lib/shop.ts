@@ -16,6 +16,7 @@ export interface ShopPresale extends Omit<Presale, "slots" | "progress"> {
 
 export interface ShopEvent {
   id: number;
+  date?: string;
   day: string;
   month: string;
   title: string;

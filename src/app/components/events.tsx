@@ -1,8 +1,12 @@
 import type { ShopEvent } from "../lib/shop";
+import { formatCalendarDate } from "../lib/calendar";
 import Icon from "./icons";
 
-export default function Events({ events }: { events: ShopEvent[] }) {
-  const featured = events[0];
+export default function Events({ events, today }: { events: ShopEvent[]; today: string }) {
+  const upcoming = events
+    .filter((event) => event.published && (!event.date || event.date >= today))
+    .sort((a, b) => (a.date ?? "9999-12-31").localeCompare(b.date ?? "9999-12-31"));
+  const featured = upcoming[0];
 
   return (
     <section id="eventos" className="section">
@@ -13,18 +17,18 @@ export default function Events({ events }: { events: ShopEvent[] }) {
           {featured && (
             <p className="where">
               <span className="pin"><Icon name="pin" /></span>
-              {featured.day} {featured.month} · {featured.place}
+              <span>{featured.date ? <time dateTime={featured.date}>{formatCalendarDate(featured.date)}</time> : `${featured.day} ${featured.month}`} · {featured.place}</span>
             </p>
           )}
         </div>
         <div className="card ev-list">
           <p className="eyebrow">Agenda Kenchana</p>
           <h3 className="serif">Próximas fechas</h3>
-          {events.length === 0 && <p className="muted">Aún no hay eventos publicados.</p>}
-          {events.map((event) => (
+          {upcoming.length === 0 && <p className="muted">Aún no hay próximas fechas publicadas.</p>}
+          {upcoming.map((event) => (
             <div className="ev-item" key={event.id}>
-              <span className="date">{event.day} {event.month}</span>
-              <span><b>{event.title}</b><small className="muted">{event.place}</small></span>
+              <span className="date">{event.date ? <time dateTime={event.date}>{event.day} {event.month}</time> : `${event.day} ${event.month}`}</span>
+              <span><b>{event.title}</b><small className="muted">{event.place}{event.date && ` · ${event.date.slice(0, 4)}`}</small></span>
             </div>
           ))}
         </div>
