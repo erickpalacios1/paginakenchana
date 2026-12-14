@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import sharp from "sharp";
 import { CATEGORY_FILTERS, FANDOM_FILTERS } from "../data/kenchana";
 import { closeAdminSession, isAdmin, openAdminSession } from "../lib/admin-auth";
-import { deleteProductImage, saveProductImage, updateShop } from "../lib/shop-db";
+import { updateShop } from "../lib/shop-db";
 import { customerKey, money, MONTHS, ORDER_STATUSES } from "../lib/shop";
 
 function field(form: FormData, name: string) {
@@ -48,13 +48,6 @@ async function prepareCatalogImage(file: File) {
   }
 }
 
-function resolveCatalogImage(current?: string, upload?: Uint8Array) {
-  if (!upload) return current ?? "/assets/logo.jpeg";
-  const path = saveProductImage(upload);
-  if (current) deleteProductImage(current);
-  return path;
-}
-
 export async function save(section: string, operation: string, form: FormData) {
   if (!(await isAdmin())) redirect("/admin");
   const id = Number(field(form, "id"));
@@ -69,7 +62,7 @@ export async function save(section: string, operation: string, form: FormData) {
     }
   }
 
-  const error = updateShop((shop): keyof typeof errorMessages | undefined => {
+  const error = await updateShop((shop, images): keyof typeof errorMessages | undefined => {
     switch (operation) {
       case "product": {
         const name = field(form, "name");
@@ -86,7 +79,7 @@ export async function save(section: string, operation: string, form: FormData) {
         const values = { name, category, fandom, amount, price: money(amount), stock };
         const product = shop.products.find((entry) => entry.id === id);
         if (id && !product) return "datos";
-        const imagePath = resolveCatalogImage(product?.image, image);
+        const imagePath = images.resolve(product?.image, image);
         if (product) {
           Object.assign(product, values, { image: imagePath });
         } else {
@@ -103,7 +96,7 @@ export async function save(section: string, operation: string, form: FormData) {
       }
       case "delete-product": {
         const product = shop.products.find((entry) => entry.id === id);
-        if (product) deleteProductImage(product.image);
+        if (product) images.remove(product.image);
         shop.products = shop.products.filter((entry) => entry.id !== id);
         break;
       }
@@ -164,7 +157,7 @@ export async function save(section: string, operation: string, form: FormData) {
         const slots = Number(slotsText);
         if (presale && slots < presale.taken) return "cupos";
 
-        const values = { name, deadline, slots, image: resolveCatalogImage(presale?.image, image) };
+        const values = { name, deadline, slots, image: images.resolve(presale?.image, image) };
         if (presale) Object.assign(presale, values);
         else shop.presales.push({ ...values, id: randomInt(2 ** 47), taken: 0 });
         break;
@@ -172,7 +165,7 @@ export async function save(section: string, operation: string, form: FormData) {
       case "delete-presale": {
         const presale = shop.presales.find((entry) => entry.id === id);
         if (!presale) return "datos";
-        deleteProductImage(presale.image);
+        images.remove(presale.image);
         shop.presales = shop.presales.filter((entry) => entry.id !== id);
         break;
       }

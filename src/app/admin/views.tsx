@@ -323,7 +323,7 @@ export function WhatsApp({ number }: { number: string }) {
   );
 }
 
-export function Ratings({ stats }: { stats: ReturnType<typeof readSiteRatings> }) {
+export function Ratings({ stats }: { stats: Awaited<ReturnType<typeof readSiteRatings>> }) {
   const format = new Intl.NumberFormat("es-BO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return (
     <article className="card ratings-report">

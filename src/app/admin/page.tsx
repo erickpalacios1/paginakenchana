@@ -21,8 +21,8 @@ const sections = {
   whatsapp: ["WhatsApp", "whatsapp", "Configura el número que recibirá los pedidos y las consultas de preventa."],
 } satisfies Record<string, [string, IconName, string]>;
 
-function readPanelData() {
-  return { shop: readShop(), today: Date.now() };
+async function readPanelData() {
+  return { shop: await readShop(), today: Date.now() };
 }
 
 export default async function AdminPage({
@@ -57,7 +57,7 @@ export default async function AdminPage({
     ? params.section as keyof typeof sections
     : "resumen";
   const [label, , subtitle] = sections[section];
-  const { shop, today } = readPanelData();
+  const { shop, today } = await readPanelData();
   const views = {
     resumen: <Dashboard products={shop.products} orders={shop.orders} today={today} whatsapp={shop.whatsapp} />,
     productos: <Inventory products={shop.products} query={typeof params.q === "string" ? params.q : ""} edit={Number(params.edit)} />,
@@ -65,7 +65,7 @@ export default async function AdminPage({
     preventas: <Presales presales={shop.presales} edit={Number(params.edit)} />,
     eventos: <Events events={shop.events} />,
     clientes: <Customers orders={shop.orders} />,
-    valoraciones: section === "valoraciones" ? <Ratings stats={readSiteRatings()} /> : null,
+    valoraciones: section === "valoraciones" ? <Ratings stats={await readSiteRatings()} /> : null,
     whatsapp: <WhatsApp number={shop.whatsapp} />,
   };
 

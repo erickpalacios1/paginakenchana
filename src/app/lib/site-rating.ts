@@ -10,7 +10,7 @@ export async function submitSiteRating(id: string, score: FormDataEntryValue | n
   }
 
   try {
-    saveSiteRating(id, Number(score));
+    await saveSiteRating(id, Number(score));
   } catch {
     return { error: "No pudimos guardar tu calificación. Inténtalo de nuevo." };
   }

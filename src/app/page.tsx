@@ -16,8 +16,8 @@ import "./storefront.css";
 
 export const dynamic = "force-dynamic";
 
-export default function Home() {
-  const shop = readShop();
+export default async function Home() {
+  const shop = await readShop();
   return (
     <StoreProvider products={shop.products}>
       <div className="storefront">
