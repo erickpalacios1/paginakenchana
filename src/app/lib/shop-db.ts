@@ -173,7 +173,7 @@ export async function readSiteRatings() {
     readRows(`SELECT stars, COUNT(*) AS count
       FROM (SELECT stars FROM site_ratings UNION ALL SELECT stars FROM named_site_ratings)
       GROUP BY stars ORDER BY stars DESC`),
-    readRows("SELECT id, first_name, last_name, stars, created_at FROM named_site_ratings ORDER BY created_at DESC, id DESC LIMIT 50"),
+    readRows("SELECT id, first_name, last_name, stars FROM named_site_ratings ORDER BY created_at DESC, id DESC LIMIT 50"),
   ]);
   const counts = new Map(totals.map((row) => [Number(row.stars), Number(row.count)]));
   const distribution = [5, 4, 3, 2, 1].map((stars) => ({ stars, count: counts.get(stars) ?? 0 }));
@@ -183,7 +183,6 @@ export async function readSiteRatings() {
     id: String(row.id),
     name: `${row.first_name} ${row.last_name}`,
     stars: Number(row.stars),
-    createdAt: String(row.created_at),
   }));
   return { total, average: total ? points / total : 0, distribution, recent };
 }

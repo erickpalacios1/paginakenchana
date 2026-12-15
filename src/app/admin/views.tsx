@@ -402,12 +402,11 @@ export function Ratings({ stats }: { stats: Awaited<ReturnType<typeof readSiteRa
       <article className="card recent">
         <h3>Últimas valoraciones con nombre</h3>
         <div className="scroll">
-          <table className="stack-table" role="table"><thead><tr><th scope="col">Nombre y apellido</th><th scope="col">Estrellas</th><th scope="col">Fecha</th></tr></thead>
-            <tbody role="rowgroup">{stats.recent.map(({ id, name, stars, createdAt }) => (
+          <table className="stack-table" role="table"><thead><tr><th scope="col">Nombre y apellido</th><th scope="col">Estrellas</th></tr></thead>
+            <tbody role="rowgroup">{stats.recent.map(({ id, name, stars }) => (
               <tr key={id} role="row">
                 <TableCell label="Nombre"><b>{name}</b></TableCell>
                 <TableCell label="Estrellas"><span className="rating-score"><Icon name="star" /> {stars} de 5</span></TableCell>
-                <TableCell label="Fecha"><time dateTime={createdAt}>{dateTime.format(new Date(createdAt))}</time></TableCell>
               </tr>
             ))}</tbody>
           </table>
